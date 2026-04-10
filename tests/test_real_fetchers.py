@@ -1,7 +1,11 @@
 import pytest
 
 from xhs_mcp.fetchers.api_fetcher import ApiFetcher
-from xhs_mcp.fetchers.browser_fetcher import _extract_initial_state_json, _parse_note_from_initial_state
+from xhs_mcp.fetchers.browser_fetcher import (
+    _extract_initial_state_json,
+    _parse_note_from_initial_state,
+    _parse_search_from_initial_state,
+)
 
 
 class _ApiClient:
@@ -80,6 +84,41 @@ def test_extract_initial_state_json_handles_undefined_literals():
 
     assert state["note"]["value"] is None
     assert state["note"]["ok"] is True
+
+
+def test_parse_search_from_initial_state_reads_search_cards():
+    state = {
+        "search": {
+            "notes": [
+                {
+                    "id": "note-1",
+                    "xsecToken": "token-1",
+                    "noteCard": {
+                        "displayTitle": "AI实习日常",
+                        "user": {"nickname": "alice"},
+                        "interactInfo": {"likedCount": "88"},
+                    },
+                },
+                {
+                    "note": {
+                        "id": "note-2",
+                        "xsecToken": "token-2",
+                        "displayTitle": "算法实习避坑",
+                        "user": {"nickname": "bob"},
+                        "interactInfo": {"likedCount": "66"},
+                    }
+                },
+            ]
+        }
+    }
+
+    results = _parse_search_from_initial_state(state, query="AI实习", limit=5)
+
+    assert results.query == "AI实习"
+    assert results.notes[0]["title"] == "AI实习日常"
+    assert results.notes[0]["author"] == "alice"
+    assert results.notes[0]["url"].endswith("xsec_token=token-1")
+    assert results.notes[1]["title"] == "算法实习避坑"
 
 
 def test_parse_note_from_initial_state_reads_title_text_and_images():

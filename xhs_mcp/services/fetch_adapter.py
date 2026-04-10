@@ -7,7 +7,14 @@ class FetchAdapter:
         self.browser_fetcher = browser_fetcher
 
     async def search_notes(self, query: str, limit: int):
-        return await self.api_fetcher.search_notes(query, limit)
+        try:
+            api_result = await self.api_fetcher.search_notes(query, limit)
+        except Exception:
+            return await self.browser_fetcher.search_notes(query, limit)
+
+        if api_result.notes:
+            return api_result
+        return await self.browser_fetcher.search_notes(query, limit)
 
     async def fetch_note_detail(
         self,
